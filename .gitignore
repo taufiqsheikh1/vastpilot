@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets and local credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.ssh/
+secrets/
+credentials/
+
+# Local/task artifacts
+tasks/**/output/
+tasks/**/outputs/
+tasks/**/audio/
+tasks/**/models/
+tasks/**/tmp/
+tasks/**/logs/
+*.wav
+*.mp3
+*.flac
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.tar
+*.tar.gz
+*.zip
+
+# OpenCode runtime files
+.opencode/node_modules/
+.opencode/package.json
+.opencode/package-lock.json
+.opencode/bun.lock
+node_modules/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
