@@ -20,13 +20,13 @@ env/
 secrets/
 credentials/
 
-# Local/task artifacts
-tasks/**/output/
-tasks/**/outputs/
-tasks/**/audio/
-tasks/**/models/
-tasks/**/tmp/
-tasks/**/logs/
+# Local job artifacts
+.vastpilot/
+output/
+outputs/
+artifacts/
+logs/
+tmp/
 *.wav
 *.mp3
 *.flac

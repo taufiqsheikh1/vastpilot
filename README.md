@@ -1,89 +1,113 @@
 # VastPilot
 
-VastPilot is a task-agnostic Vast.ai operator for opencode. It turns a compute request into a working result on rented GPUs: plan the job, find live offers, launch safely, get access, run the workload, deliver artifacts, and destroy the instance.
+A global [opencode](https://opencode.ai) skill for operating
+[Vast.ai](https://vast.ai) GPU rentals on any project.
 
-It is designed for any workload — video render, model serving, training, batch processing, transcription, generation — not a specific project.
+VastPilot turns an arbitrary job — render a video, train or serve a model, run a
+batch pipeline, transcribe audio, generate images — into a working result on
+rented GPUs. It estimates duration and cost, waits for budget approval, finds
+the best-value spot hardware, guards the clock and spend while the instance is
+billing, delivers artifacts through Google Drive, and destroys the instance.
 
-## What is in the repo
+## What it does
 
-```text
-AGENTS.md                         operator instructions loaded by opencode
-.opencode/skills/vastai-operator/ reusable Vast.ai operational skill
-tools/                            preflight, watch, SSH, and cost scripts
-tasks/_template/PLAN.md           generic task plan template
-tasks/README.md                   task-folder convention
-```
+- **Estimate first.** Produces a duration and cost range with a stated basis
+  before any paid action.
+- **Spot by default.** Searches interruptible offers and ranks them by
+  **70% estimated total cost / 30% estimated wall time**.
+- **Approval gate.** Shows 2–4 real options and a budget cap. No paid resource
+  until the user approves.
+- **Probe then scale.** Measures the first real unit and re-estimates before
+  running the whole batch.
+- **Time and spend guard.** Polls the instance, tracks `elapsed / estimate` and
+  projected spend, and bounces stalled or over-budget instances.
+- **Drive delivery.** Copies artifacts with `vastai cloud copy` to
+  `vast-dumps/<task-slug>/` instead of slow SSH downloads.
+- **Owns teardown.** Destroys the instance and reconciles actual spend.
 
-## Requirements
-
-- [opencode](https://opencode.ai)
-- Python 3.11+
-- `vastai` CLI
-- OpenSSH (`ssh`, `scp`, `ssh-keygen`)
-- Git
-
-## Quick start on a laptop
+## Install
 
 ```bash
 git clone https://github.com/taufiqsheikh1/vastpilot.git
 cd vastpilot
-
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+python install.py
 ```
 
-Configure the Vast.ai CLI with your own API key using its normal login flow. Do not put the key in this repo.
+The installer copies `.opencode/skills/vastai-operator/` to
+`~/.config/opencode/skills/vastai-operator/`. Restart opencode if the skill does
+not appear. Use `python install.py --force` to replace an existing install.
+
+## Requirements
+
+- Python 3.9+
+- `vastai` CLI (`python -m pip install --user vastai`)
+- OpenSSH (`ssh`, `scp`, `ssh-keygen`)
+- A Vast.ai account with credit and an SSH key
+- A Google Drive cloud connection in the Vast.ai console
+
+The tools find the `vastai` executable themselves, so it does not need to be on
+`PATH`. Set `VASTAI_BIN` to override.
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ''
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
 vastai create ssh-key ~/.ssh/id_ed25519.pub
-python3 tools/vast_doctor.py
+python ~/.config/opencode/skills/vastai-operator/tools/vast_doctor.py
 ```
 
-Then open the repo in opencode:
+## Usage
 
-```bash
-opencode
+Ask opencode to do a job that needs rented GPU compute. The skill will:
+
+1. Read the project and identify the workload.
+2. Estimate duration and cost.
+3. Search spot offers and rank them.
+4. Show a report and wait for approval.
+5. Launch, probe, run, and guard the instance.
+6. Copy artifacts to Google Drive.
+7. Destroy the instance and report actual spend.
+
+Example prompts:
+
+- "Plan and run this render on Vast.ai; show me the estimate first."
+- "Find the best-value spot GPU for this training run and tell me the cost."
+- "Render these clips on Vast.ai and put the output in my Drive."
+
+## Drive layout
+
+```text
+<Drive root>/vast-dumps/<task-slug>/
 ```
 
-Restart opencode after first clone so it loads `AGENTS.md` and `.opencode/skills/vastai-operator/SKILL.md`.
+`vast-dumps` is the default root. The task slug is short and descriptive, such
+as `2026-11-29-doc-eng-render`. The skill resolves the Drive connection with
+`vastai show connections --raw`; it does not hardcode one.
 
-## Workflow
+## Structure
 
-1. Read `AGENTS.md`.
-2. Create `tasks/<task-slug>/`.
-3. Copy `tasks/_template/PLAN.md` and fill it in.
-4. Search live offers, estimate total cost, and present 2–4 options.
-5. Wait for approval before creating a paid resource.
-6. Launch, verify access, run the probe or first unit, then scale.
-7. Upload accepted artifacts as they are produced.
-8. Destroy the instance and report actual runtime and spend.
-
-## Tools
-
-```bash
-python3 tools/vast_doctor.py
-python3 tools/vast_watch.py <instance_id> --interval 10 --timeout 900
-python3 tools/vast_ssh.py <instance_id> --command 'nvidia-smi'
-python3 tools/vast_cost.py
+```text
+.opencode/skills/vastai-operator/
+├── SKILL.md                 the operator playbook
+├── references/
+│   ├── estimation.md        duration/cost method and value ranking
+│   └── plan-template.md     report and plan format
+└── tools/
+    ├── vastlib.py           shared helpers
+    ├── vast_cli.py          run vastai without PATH
+    ├── vast_doctor.py       preflight
+    ├── vast_watch.py        provisioning, one-shot, and monitor/guard
+    ├── vast_ssh.py          SSH endpoint and small uploads
+    └── vast_cost.py         actual charges
 ```
-
-See `tools/README.md` for details.
-
-## Safety
-
-- No paid resource without explicit approval.
-- No secrets in the repo. Use environment variables or the Vast.ai CLI's own credential store.
-- Destroy instances when done, blocked, or rejected.
-- Check invoices, not only `dph_total`; model downloads and storage can dominate a short job.
 
 ## Platform notes
 
-- **Termux/Android:** shared storage is noexec. Run scripts through `python3`.
-- **Linux/macOS:** use a virtualenv; scripts run normally.
-- **Windows:** use WSL for the SSH/CLI workflow.
+- **Windows:** use `python`; OpenSSH is built in.
+- **Linux / WSL / macOS:** use `python3`.
+- **Termux:** run the scripts through `python3`; shared storage is noexec.
 
-## License
+## Safety
 
-No license has been added yet. Add one before distributing publicly.
+- No paid resource without an approved estimate and budget.
+- Keep the Vast.ai API key in the CLI's credential store, never in the repo.
+- Stage artifacts under `/workspace/`, never `/` or `/root`.
+- Destroy instances when done, blocked, rejected, or over budget.
